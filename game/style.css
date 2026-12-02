@@ -1,0 +1,273 @@
+/* Neon Drift GP — neon-on-midnight interface. System fonts only; the
+   game loads nothing over the network. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #070712;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  color: #eef2ff;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+.hidden { display: none !important; }
+
+/* ---- HUD ---- */
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+.hud-top-left {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 10px;
+}
+
+.hud-top-right { position: absolute; top: 16px; right: 16px; }
+
+.hud-chip {
+  background: rgba(10, 10, 26, 0.72);
+  border: 1px solid rgba(34, 230, 255, 0.55);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 12px rgba(34, 230, 255, 0.8);
+}
+
+.hud-lap { font-size: 22px; color: #22e6ff; }
+.hud-position { font-size: 22px; color: #ffb020; border-color: rgba(255, 176, 32, 0.55); text-shadow: 0 0 12px rgba(255, 176, 32, 0.8); }
+.hud-clock { font-size: 18px; color: #eef2ff; font-variant-numeric: tabular-nums; }
+
+.hud-bottom-left { position: absolute; left: 16px; bottom: 16px; }
+
+.hud-speed-wrap {
+  background: rgba(10, 10, 26, 0.72);
+  border: 1px solid rgba(34, 230, 255, 0.55);
+  border-radius: 10px;
+  padding: 6px 16px 8px;
+  display: inline-block;
+}
+
+.hud-speed {
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(34, 230, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed-unit { font-size: 14px; color: #9fd8ff; margin-left: 6px; font-weight: 700; }
+
+.hud-progress {
+  position: relative;
+  width: 280px;
+  height: 10px;
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #22e6ff, #b678ff);
+  border-radius: 6px;
+}
+
+.hud-progress-dots { position: absolute; inset: 0; }
+
+.progress-dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  border: 1px solid #070712;
+}
+
+.progress-dot.me { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 8px #22e6ff; }
+
+.hud-bottom-right { position: absolute; right: 16px; bottom: 16px; }
+
+#hud-minimap {
+  background: rgba(10, 10, 26, 0.72);
+  border: 1px solid rgba(34, 230, 255, 0.45);
+  border-radius: 10px;
+}
+
+.hud-banner {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 84px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 0 24px rgba(34, 230, 255, 0.95), 0 0 60px rgba(182, 120, 255, 0.7);
+  text-align: center;
+}
+
+.banner-sub {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #9fd8ff;
+  text-shadow: 0 0 12px rgba(34, 230, 255, 0.8);
+  margin-top: 6px;
+}
+
+.hud-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: rgba(238, 242, 255, 0.65);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ---- Overlays: menu and results ---- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 4, 12, 0.55);
+  pointer-events: auto;
+}
+
+.panel {
+  width: min(680px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: rgba(10, 10, 26, 0.92);
+  border: 1px solid rgba(34, 230, 255, 0.5);
+  border-radius: 18px;
+  padding: 28px 34px;
+  box-shadow: 0 0 60px rgba(34, 230, 255, 0.25);
+  text-align: center;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 0 26px rgba(34, 230, 255, 0.9);
+}
+
+.title span { color: #ff3d81; text-shadow: 0 0 26px rgba(255, 61, 129, 0.9); }
+.title.small { font-size: 40px; }
+
+.tagline { margin: 0 0 18px; color: #b9c6ff; font-size: 15px; }
+
+.section-label {
+  margin: 10px 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #9fd8ff;
+}
+
+.track-list {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.track-card {
+  flex: 1;
+  background: #141428;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 14px 10px;
+  color: #eef2ff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.track-card:hover { border-color: rgba(34, 230, 255, 0.7); }
+
+.track-card.selected {
+  border-color: #22e6ff;
+  box-shadow: 0 0 18px rgba(34, 230, 255, 0.45);
+  background: #16223a;
+}
+
+.track-name { display: block; font-size: 19px; font-weight: 800; color: #22e6ff; }
+.track-sub { display: block; font-size: 13px; color: #b9c6ff; margin: 4px 0; }
+.track-par { display: block; font-size: 12px; color: #8f8fb0; }
+
+.mode-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+
+.mode-btn {
+  background: #141428;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #eef2ff;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.mode-btn.selected { border-color: #ff3d81; color: #ff9ec2; box-shadow: 0 0 14px rgba(255, 61, 129, 0.4); }
+
+.big-btn {
+  background: linear-gradient(90deg, #22e6ff, #b678ff);
+  border: none;
+  border-radius: 12px;
+  padding: 14px 42px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #070712;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 0 26px rgba(34, 230, 255, 0.5);
+}
+
+.big-btn:hover { filter: brightness(1.12); }
+
+.controls { margin: 18px 0 0; font-size: 13px; color: #8f8fb0; }
+
+/* ---- Results ---- */
+.results-body { margin: 14px 0 6px; }
+
+.result-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 17px;
+  text-align: left;
+}
+
+.result-row.me { background: rgba(34, 230, 255, 0.12); border-radius: 8px; }
+
+.result-pos { width: 34px; font-weight: 900; color: #ffb020; }
+.result-name { flex: 1; font-weight: 800; letter-spacing: 0.06em; }
+.result-time { font-variant-numeric: tabular-nums; color: #b9c6ff; }
+.result-gap { width: 110px; text-align: right; font-variant-numeric: tabular-nums; color: #8f8fb0; }
